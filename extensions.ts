@@ -115,6 +115,8 @@ declare global {
 		unshift<K, V>( this: Map<K, V[]>, key: K, value: V ): Map<K, V[]>;
 		shift<K, V>( this: Map<K, V[]>, key: K ): V | undefined;
 		sortBy<K, V>( this: Map<K, V>, callback: ( ( item: V, key: K, index: number ) => number ) ): Map<K, V>;
+		sortByValueAsc<K>( this: Map<K, number> ): Map<K, number>;
+		sortByValueDesc<K>( this: Map<K, number> ): Map<K, number>;
 		sortByKeyAsc<V>( this: Map<number, V> ): Map<number, V>;
 		sortByKeyDesc<V>( this: Map<number, V> ): Map<number, V>;
 	}
@@ -823,6 +825,14 @@ Map.prototype.sortBy = function <K, V>( this: Map<K, V>, callback: ( ( item: V, 
 			.toSorted( ( [ indexA, [ keyA, valueA ] ], [ indexB, [ keyB, valueB ] ] ) => callback( valueA, keyA, indexA ) - callback( valueB, keyB, indexB ) )
 			.pluck( '1' )
 	);
+}
+
+Map.prototype.sortByValueAsc = function <K>( this: Map<K, number> ) {
+	return this.sortBy( value => value );
+}
+
+Map.prototype.sortByValueDesc = function <K>( this: Map<K, number> ) {
+	return this.sortBy( value => -value );
 }
 
 Map.prototype.sortByKeyAsc = function <V>( this: Map<number, V> ) {
