@@ -88,6 +88,7 @@ declare global {
 		crossJoinSelf<T>( this: T[] ): [ T, T ][];
 		crossJoinLazy<T, O>( this: T[], other: O[] ): Generator<[ T, O ]>;
 		intersect( this: T[], other: T[] ): T[];
+		flip<T extends PropertyKey>( this: T[] ): Record<T, number>;
 	}
 
 	interface ArrayConstructor {
@@ -653,6 +654,16 @@ Array.prototype.crossJoinSelf = function () {
 
 Array.prototype.intersect = function <T>( this: T[], other: T[] ): T[] {
 	return this.filter( x => other.includes( x ) );
+}
+
+Array.prototype.flip = function <V extends PropertyKey>( this: V[] ): Record<V, number> {
+	const output = {} as Record<V, number>;
+
+	for ( const [ k, v ] of this.entries() ) {
+		output[ v ] = k;
+	}
+
+	return output;
 }
 
 Array.fromLines = function ( lines: string ) {
