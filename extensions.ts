@@ -139,6 +139,7 @@ declare global {
 
 	interface String {
 		lines(): string[];
+		lazySplit( separator: string ): Generator<string, void, any>;
 		chars(): string[];
 		linesAndChars(): string[][];
 		charCodes(): number[];
@@ -889,6 +890,21 @@ Number.prototype.mod = function ( mod: number ) {
 
 String.prototype.lines = function ( this: string ) {
 	return this.split( '\n' );
+}
+
+String.prototype.lazySplit = function* ( this: string, separator: string ): Generator<string, void, any> {
+	let cursor = 0;
+	while ( true ) {
+		let next = this.indexOf( separator, cursor );
+
+		if ( next === -1 ) {
+			yield this.substring( cursor );
+			break;
+		}
+
+		yield this.substring( cursor, next );
+		cursor = next + separator.length;
+	}
 }
 
 String.prototype.chars = function ( this: string ) {
