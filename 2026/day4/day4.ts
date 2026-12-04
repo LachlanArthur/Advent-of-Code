@@ -6,25 +6,37 @@ import example2 from './example2.ts';
 import input from './input.ts';
 
 function part1( input: string ): number {
-	return input
-		.lines()
-		.map( ( pattern ): number => {
+	let sum = 0;
 
-			for ( let length = 1; length <= pattern.length; length++ ) {
-				if (
-					pattern.split( '' )
-						.chunks( length )
-						.transpose( true )
-						.map( slice => slice.filter( char => typeof char === 'string' && char !== '?' ) )
-						.every( slice => slice.length === 0 || slice.countUnique().size === 1 )
-				) {
-					return length;
+	lines: for ( const line of input.split( '\n' ) ) {
+		sizes: for ( let size = 1; size <= line.length; size++ ) {
+			for ( let position = 0; position < size; position++ ) {
+				let seen = null;
+
+				for ( let i = position; i < line.length; i += size ) {
+					const letter = line.at( i );
+
+					if ( seen === null ) {
+						if ( letter === '?' ) {
+						} else {
+							seen = letter;
+						}
+					} else {
+						if ( seen !== letter && letter !== '?' ) {
+							continue sizes;
+						}
+					}
 				}
 			}
 
-			throw new Error( `Failed on ${pattern}` );
-		} )
-		.sum()
+			sum += size;
+			continue lines;
+		}
+
+		throw new Error( `Failed on ${line}` );
+	}
+
+	return sum;
 }
 
 bench( 'part 1 example', () => part1( example1 ), 16 );
