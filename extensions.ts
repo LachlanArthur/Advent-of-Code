@@ -34,7 +34,7 @@ declare global {
 		 * Chunk into specific sizes
 		 */
 		partitionBy( sizes: number[], leftovers?: boolean ): T[][];
-		transpose<T>( this: T[][] ): T[][];
+		transpose<T>( this: T[][], leftoverse?: boolean ): T[][];
 		sum( this: bigint[] ): bigint;
 		sum( this: number[] ): number;
 		product( this: number[] ): number;
@@ -333,9 +333,11 @@ Array.prototype.partitionBy = function <T>( this: T[], sizes: number[], leftover
 	return output;
 }
 
-Array.prototype.transpose = function () {
+Array.prototype.transpose = function ( leftovers = false ) {
 	const colCount = this.length;
-	const rowCount = Math.min( ...( this as any ).pluck( 'length' ) );
+	const rowCount = leftovers
+		? Math.max( ...( this as any ).pluck( 'length' ) )
+		: Math.min( ...( this as any ).pluck( 'length' ) );
 
 	if ( rowCount === 0 || colCount === 0 ) return [];
 
