@@ -445,3 +445,106 @@ export function tesseractUnionVolume( tesseracts: Tesseract[] ): number {
 
 	return volume;
 }
+
+export type Matrix2x2 = [ [ number, number ], [ number, number ] ];
+export type Matrix3x3 = [ [ number, number, number ], [ number, number, number ], [ number, number, number ] ];
+
+export function matrixFromMappedTriangles( fromTriangle: [ [ number, number ], [ number, number ], [ number, number ] ], toTriangle: [ [ number, number ], [ number, number ], [ number, number ] ] ): Matrix3x3 {
+
+	const matrixA: Matrix3x3 = [
+		[ fromTriangle[ 0 ][ 0 ], fromTriangle[ 1 ][ 0 ], fromTriangle[ 2 ][ 0 ] ],
+		[ fromTriangle[ 0 ][ 1 ], fromTriangle[ 1 ][ 1 ], fromTriangle[ 2 ][ 1 ] ],
+		[ 1, 1, 1 ],
+	];
+
+	const matrixB: Matrix3x3 = [
+		[ toTriangle[ 0 ][ 0 ], toTriangle[ 1 ][ 0 ], toTriangle[ 2 ][ 0 ] ],
+		[ toTriangle[ 0 ][ 1 ], toTriangle[ 1 ][ 1 ], toTriangle[ 2 ][ 1 ] ],
+		[ 1, 1, 1 ],
+	];
+
+	const invertA = matrix3x3Invert( matrixA );
+
+	return matrixMultiply( matrixB, invertA ) as Matrix3x3;
+}
+
+export function matrix2x2Determinant( m: Matrix2x2 ): number {
+	return m[ 0 ][ 0 ] * m[ 1 ][ 1 ]
+		- m[ 0 ][ 1 ] * m[ 1 ][ 0 ];
+}
+
+export function matrix3x3Determinant( m: Matrix3x3 ): number {
+	return m[ 0 ][ 0 ] * m[ 1 ][ 1 ] * m[ 2 ][ 2 ]
+		+ m[ 0 ][ 1 ] * m[ 1 ][ 2 ] * m[ 2 ][ 0 ]
+		+ m[ 0 ][ 2 ] * m[ 1 ][ 0 ] * m[ 2 ][ 1 ]
+		- m[ 0 ][ 2 ] * m[ 1 ][ 1 ] * m[ 2 ][ 0 ]
+		- m[ 0 ][ 1 ] * m[ 1 ][ 0 ] * m[ 2 ][ 2 ]
+		- m[ 0 ][ 0 ] * m[ 1 ][ 2 ] * m[ 2 ][ 1 ];
+}
+
+export function matrix2x2Invert( m: Matrix2x2 ): Matrix2x2 {
+	const determinant = matrix2x2Determinant( m );
+
+	if ( determinant === 0 ) {
+		throw new Error( 'Cannot invert matrix' );
+	}
+
+	const reciprocal = 1 / determinant;
+
+	return [
+		[ reciprocal * m[ 1 ][ 1 ], reciprocal * -m[ 0 ][ 1 ] ],
+		[ reciprocal * -m[ 1 ][ 0 ], reciprocal * m[ 0 ][ 0 ] ],
+	];
+}
+
+export function matrix3x3Invert( m: Matrix3x3 ): Matrix3x3 {
+	const determinant = matrix3x3Determinant( m );
+
+	if ( determinant === 0 ) {
+		throw new Error( 'Cannot invert matrix' );
+	}
+
+	const reciprocal = 1 / determinant;
+
+	const [ [ a, b, c ], [ d, e, f ], [ g, h, i ] ] = m;
+
+	const A = e * i - f * h;
+	const B = -( d * i - f * g );
+	const C = d * h - e * g;
+	const D = -( b * i - c * h );
+	const E = a * i - c * g;
+	const F = -( a * h - b * g );
+	const G = b * f - c * e;
+	const H = -( a * f - c * d );
+	const I = a * e - b * d;
+
+	return [
+		[ reciprocal * A, reciprocal * D, reciprocal * G ],
+		[ reciprocal * B, reciprocal * E, reciprocal * H ],
+		[ reciprocal * C, reciprocal * F, reciprocal * I ],
+	];
+}
+
+export function matrixMultiply( a: number[][], b: number[][] ): number[][] {
+	if ( a[ 0 ].length !== b.length ) {
+		throw new Error( 'Invalid matrix sizes' );
+	}
+
+	const height = a.length;
+	const width = b[ 0 ].length;
+	const shared = a[ 0 ].length;
+
+	const result: number[][] = [];
+
+	for ( let m = 0; m < height; m++ ) {
+		result[ m ] = [];
+		for ( let n = 0; n < shared; n++ ) {
+			for ( let p = 0; p < width; p++ ) {
+				result[ m ][ p ] ??= 0;
+				result[ m ][ p ] += a[ m ][ n ] * b[ n ][ p ];
+			}
+		}
+	}
+
+	return result;
+}
