@@ -51,6 +51,72 @@ export type CellDirectionQueen =
 	| CellDirectionKing
 	| CellDirectionBishop
 
+export function moveUp( x: number, y: number, steps = 1 ): [ number, number ] { return [ x, y - steps ] }
+export function moveDown( x: number, y: number, steps = 1 ): [ number, number ] { return [ x, y + steps ] }
+export function moveLeft( x: number, y: number, steps = 1 ): [ number, number ] { return [ x - steps, y ] }
+export function moveRight( x: number, y: number, steps = 1 ): [ number, number ] { return [ x + steps, y ] }
+export function moveUpLeft( x: number, y: number, steps = 1 ): [ number, number ] { return [ x - steps, y - steps ] }
+export function moveUpRight( x: number, y: number, steps = 1 ): [ number, number ] { return [ x + steps, y - steps ] }
+export function moveDownLeft( x: number, y: number, steps = 1 ): [ number, number ] { return [ x - steps, y + steps ] }
+export function moveDownRight( x: number, y: number, steps = 1 ): [ number, number ] { return [ x + steps, y + steps ] }
+
+export const move: Record<CellDirectionQueen, ( x: number, y: number, step?: number ) => [ number, number ]> = {
+	up: moveUp,
+	down: moveDown,
+	left: moveLeft,
+	right: moveRight,
+	upLeft: moveUpLeft,
+	upRight: moveUpRight,
+	downLeft: moveDownLeft,
+	downRight: moveDownRight,
+}
+
+export function getDirection( fromX: number, fromY: number, toX: number, toY: number ): CellDirectionKing {
+	if ( fromX === toX ) {
+		if ( fromY === toY ) {
+			throw new Error( 'From and to are the same' );
+		}
+
+		if ( fromY < toY ) {
+			return 'down';
+		}
+
+		return 'up';
+	}
+
+	if ( fromY === toY ) {
+		if ( fromX < toX ) {
+			return 'right';
+		}
+
+		return 'left';
+	}
+
+	throw new Error( 'Not aligned' );
+}
+
+const cellDirectionKingClockwise: Record<CellDirectionKing, CellDirectionKing> = {
+	up: 'right',
+	right: 'down',
+	down: 'left',
+	left: 'up',
+}
+
+const cellDirectionKingAnticlockwise: Record<CellDirectionKing, CellDirectionKing> = {
+	up: 'left',
+	left: 'down',
+	down: 'right',
+	right: 'up',
+}
+
+export function rotateDirectionKingClockwise( direction: CellDirectionKing ): CellDirectionKing {
+	return cellDirectionKingClockwise[ direction ];
+}
+
+export function rotateDirectionKingAnticlockwise( direction: CellDirectionKing ): CellDirectionKing {
+	return cellDirectionKingAnticlockwise[ direction ];
+}
+
 export class Cell<T> {
 	#grid!: Grid<T, Cell<T>>;
 
@@ -88,14 +154,14 @@ export class Cell<T> {
 	get grid() { return this.#grid }
 	set grid( grid: Grid<T, Cell<T>> ) { this.#grid = grid }
 
-	get up(): Cell<T> | undefined { return this.grid.getCell( this.x, this.y - 1 ) }
-	get down(): Cell<T> | undefined { return this.grid.getCell( this.x, this.y + 1 ) }
-	get left(): Cell<T> | undefined { return this.grid.getCell( this.x - 1, this.y ) }
-	get right(): Cell<T> | undefined { return this.grid.getCell( this.x + 1, this.y ) }
-	get upLeft(): Cell<T> | undefined { return this.grid.getCell( this.x - 1, this.y - 1 ) }
-	get upRight(): Cell<T> | undefined { return this.grid.getCell( this.x + 1, this.y - 1 ) }
-	get downLeft(): Cell<T> | undefined { return this.grid.getCell( this.x - 1, this.y + 1 ) }
-	get downRight(): Cell<T> | undefined { return this.grid.getCell( this.x + 1, this.y + 1 ) }
+	get up(): Cell<T> | undefined { return this.grid.getCell( ...moveUp( this.x, this.y ) ) }
+	get down(): Cell<T> | undefined { return this.grid.getCell( ...moveDown( this.x, this.y ) ) }
+	get left(): Cell<T> | undefined { return this.grid.getCell( ...moveLeft( this.x, this.y ) ) }
+	get right(): Cell<T> | undefined { return this.grid.getCell( ...moveRight( this.x, this.y ) ) }
+	get upLeft(): Cell<T> | undefined { return this.grid.getCell( ...moveUpLeft( this.x, this.y ) ) }
+	get upRight(): Cell<T> | undefined { return this.grid.getCell( ...moveUpRight( this.x, this.y ) ) }
+	get downLeft(): Cell<T> | undefined { return this.grid.getCell( ...moveDownLeft( this.x, this.y ) ) }
+	get downRight(): Cell<T> | undefined { return this.grid.getCell( ...moveDownRight( this.x, this.y ) ) }
 
 	get index(): number { return this.y * this.grid.width + this.x }
 
@@ -113,23 +179,20 @@ export class Cell<T> {
 }
 
 export class Grid<T, C extends Cell<T>> {
-	readonly height: number;
-	readonly width: number;
 	cells: Map<number, Map<number, C>> = new Map();
 
-	constructor( cells: C[][] );
-	constructor( cells: C[], width: number, height: number );
-	constructor( cells: C[][] | C[], width?: number, height?: number ) {
-		if ( Array.isArray( cells[ 0 ] ) ) {
-			this.height = cells.length;
-			this.width = cells[ 0 ]?.length ?? 0;
-		} else if ( typeof height === 'number' && typeof width === 'number' ) {
-			this.height = height;
-			this.width = width;
-		} else {
-			throw new Error( 'Cannot create grid from flat array without a defined size' );
-		}
+	#minY: number | undefined;
+	#minX: number | undefined;
+	#maxY: number | undefined;
+	#maxX: number | undefined;
 
+	get height() { return ( typeof this.#minY === 'undefined' || typeof this.#maxY === 'undefined' ) ? 0 : this.#maxY - this.#minY + 1 }
+	get width() { return ( typeof this.#minX === 'undefined' || typeof this.#maxX === 'undefined' ) ? 0 : this.#maxX - this.#minX + 1 }
+
+	constructor();
+	constructor( cells: C[][] );
+	constructor( cells: C[] );
+	constructor( cells: C[][] | C[] = [] ) {
 		for ( const cell of cells.flat( 2 ) as C[] ) {
 			this.setCell( cell );
 		}
@@ -158,6 +221,11 @@ export class Grid<T, C extends Cell<T>> {
 
 		cell.grid = this;
 
+		this.#minY = Math.min( this.#minY ?? Infinity, cell.y );
+		this.#minX = Math.min( this.#minX ?? Infinity, cell.x );
+		this.#maxY = Math.max( this.#maxY ?? -Infinity, cell.y );
+		this.#maxX = Math.max( this.#maxX ?? -Infinity, cell.x );
+
 		return this;
 	}
 
@@ -185,27 +253,44 @@ export class Grid<T, C extends Cell<T>> {
 		return this.findCells( predicate ).length;
 	}
 
-	toArray(): C[][] {
-		return this.cells.valuesArray().map( row => row.valuesArray() );
+	toArray(): ( C | undefined )[][] {
+		if ( typeof this.#minX === 'undefined'
+			|| typeof this.#minY === 'undefined'
+			|| typeof this.#maxX === 'undefined'
+			|| typeof this.#maxY === 'undefined'
+		) {
+			throw new Error( 'Grid size is undefined' );
+		}
+
+		const minX = this.#minX;
+		const minY = this.#minY;
+
+		return Array.from(
+			{ length: this.height },
+			( _, y ) => Array.from(
+				{ length: this.width },
+				( _, x ) => this.getCell( x + minX, y + minY )
+			)
+		)
 	}
 
-	values(): T[][] {
-		return this.toArray().map( row => row.pluck( 'value' ) );
+	values(): ( T | undefined )[][] {
+		return this.toArray().map( row => row.map( cell => cell?.value ) );
 	}
 
 	flatCells(): C[] {
-		return this.toArray().flat( 1 );
+		return this.toArray().flat( 1 ).filterExists();
 	}
 
-	render( transform = ( cell: C ) => String( cell.value ) ) {
+	render( transform = ( cell?: C ) => String( cell?.value ?? ' ' ) ) {
 		renderGrid( this.toArray(), transform );
 	}
 
-	renderBraille( transform = ( cell: C ) => Boolean( cell.value ) ) {
+	renderBraille( transform = ( cell?: C ) => Boolean( cell?.value ?? false ) ) {
 		renderBrailleGrid( this.toArray(), transform );
 	}
 
-	renderSextant( transform = ( cell: C ) => Boolean( cell.value ) ) {
+	renderSextant( transform = ( cell?: C ) => Boolean( cell?.value ?? false ) ) {
 		renderSextantGrid( this.toArray(), transform );
 	}
 
