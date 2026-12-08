@@ -108,6 +108,33 @@ export function pentatopeNumber( n: number ): number {
 	return figurateNumber( 4, n );
 }
 
+/**
+ * The inverse of a figurate number, the index that would give the closest result
+ */
+export function figurateIndex( size: number, value: number ): number {
+	if ( value < 1 ) return 0;
+
+	let n = Math.round( Math.pow( value * factorial( size ), 1 / size ) - ( size - 1 ) / 2 );
+	if ( n < 1 ) n = 1;
+
+	while ( n > 1 && figurateNumber( size, n ) > value ) n--;
+	while ( figurateNumber( size, n + 1 ) <= value ) n++;
+
+	return n;
+}
+
+export function triangleNumberInverse( n: number ): number {
+	return figurateIndex( 2, n );
+}
+
+export function tetrahedralNumberInverse( n: number ): number {
+	return figurateIndex( 3, n );
+}
+
+export function pentatopeNumberInverse( n: number ): number {
+	return figurateIndex( 4, n );
+}
+
 export function pascalTriangleRow( row: number ): number[] {
 	const output = Array.from( { length: row }, () => 1 );
 
