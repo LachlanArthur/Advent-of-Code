@@ -10,52 +10,11 @@ function getChar( seed: string, position: number ) {
 		return seed[ position ];
 	}
 
-	// console.group( 'Find', position + 1 );
+	// See git commit history for visualisation helpers
 
 	const stepCount = triangleNumberInverse( position - seed.length ) + 1; // Plus one because function returns closest minimum
-
-	// console.log( 'Need %o steps to get to at least %o chars', stepCount, position + 1 );
-	// console.log( 'Total length will be %o chars', triangleNumber( stepCount ) + seed.length );
-	// console.log( 'Last step will add %o chars', stepCount );
-
-	// console.log( '' );
-
-	// const minStepCount = triangleNumberInverse( stepCount + stepCount - 1 - seed.length ) + 1;
-	// console.log( 'Last step contents will come from step %o with length %o chars', minStepCount, triangleNumber( minStepCount ) + seed.length );
-	// console.log( 'Last step contents substring will be offset %o length %o', minStepCount - 1, minStepCount );
-
 	const positionInLastStep = position - triangleNumber( stepCount - 1 ) - seed.length;
-	// console.log( 'Position in last step: %o', positionInLastStep + 1 );
-
 	const previousPosition = stepCount - 1 + ( stepCount - positionInLastStep ) - 1;
-	// console.log( 'Previous position to search: %o', previousPosition + 1 );
-
-	// let state = seed;
-
-	// console.log( '%s %s', ' '.repeat( Math.log10( stepCount ) + 1 ), state );
-
-	// for ( let i = 0; state.length <= position; i++ ) {
-	// 	const next = state.substring( i, i + i + 1 ).split( '' ).reverse().join( '' );
-	// 	console.log( '%c%s %c%s%c%s%c%s%c%s %c+%s%c = %s',
-	// 		'color:yellow', ( i + 1 ).toString().padStart( Math.log10( stepCount ) + 1, ' ' ),
-	// 		'color:initial', state.substring( 0, i ),
-	// 		'color:orange', state.substring( i, i + i + 1 ),
-	// 		'color:initial', state.substring( i + i + 1 ),
-	// 		'color:red', next,
-	// 		'color:yellow', next.length,
-	// 		'color:inherit', state.length + next.length,
-	// 	);
-	// 	state = state.concat( next );
-	// }
-
-	// console.log( '%s %s%c%s%c%s',
-	// 	' '.repeat( Math.log10( stepCount ) + 1 ),
-	// 	state.substring( 0, position ),
-	// 	'color:green', state.substring( position, position + 1 ),
-	// 	'color:initial', state.substring( position + 1 ),
-	// );
-
-	// console.groupEnd();
 
 	return getChar( seed, previousPosition );
 }
